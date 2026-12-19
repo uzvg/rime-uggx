@@ -93,6 +93,10 @@ translator:
 phrase_encoder:
   __include: translator
   dictionary: uggx.phrases
+  enable_user_dict: false
+  enable_encoder: false
+  encode_commit_history: false
+  enable_sentence: false
 
 # 反查翻译器，以 ` 开头时生效
 pinyin_simp:
