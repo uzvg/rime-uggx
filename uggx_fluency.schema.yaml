@@ -43,53 +43,52 @@ engine:
     - ascii_segmentor
     - matcher
     - abc_segmentor
-    - affix_segmentor@make_dict
     - affix_segmentor@pinyin_simp
     - punct_segmentor
     - fallback_segmentor
   translators:
     - punct_translator
-    - table_translator
-    - table_translator@phrase_encoder
-    - script_translator@pinyin_simp
+    - table_translator                # 单字、用户词与连打
+    - table_translator@phrase_encoder # 预设词组
+    - script_translator@pinyin_simp   # ` 开头的拼音反查
   filters:
-    - uniquifier  # 去重
+    - uniquifier                      # 先去重，减少后续反查开销
     - reverse_lookup_filter@pinyin_simp_reverse_lookup
 
 recognizer:
   import_preset: default
   patterns:
-    punct: '^/([0-9]|10|[A-Za-z]+)$'  # / 开头识别为符号。
-    pinyin_simp: "`[a-z']*$"  # 反查引導鍵 以 ` 开头
+    punct: '^/(10|[0-9]|[A-Za-z]+)$'  # / 开头识别为符号
+    pinyin_simp: "`[a-z']*$"          # ` 开头识别为拼音反查
 
 key_binder:
   import_preset: default
   bindings:
-    # 回车清屏
-    - {when: composing, accept: Return, send: Escape}
-    # 设置分号为选择第二候选
-    - {when: has_menu, accept: semicolon, send: 2}
+    - {when: composing, accept: Return, send: Escape}  # 回车清屏
+    - {when: has_menu, accept: semicolon, send: 2}     # 分号选第二候选
 
 speller:
   delimiter: " '"
-  max_code_length: 0  # 设置最大码长 开启此选项可以实现顶字上屏
-  auto_select: false  # 是否自动上屏
-  auto_clear: max_length  # 输入全码长无候选时自动清空
+  max_code_length: 0       # 不限制码长，关闭顶字上屏
+  auto_select: false       # 不自动上屏
+  auto_clear: max_length   # 当前配置下为无候选时自动清空
 
 punctuator:
   import_preset: symbols
 
+# 主翻译器：单字、用户词、上屏历史与连打造句
 translator:
-  dictionary: uggx  # 词库的设置请看 uggx.dict.yaml
-  db_class: userdb  # 设定用户词典类型，可设 tabledb〔文本〕或 userdb〔二进制〕
-  enable_charset_filter: true  # CJK 扩展字符过滤器
-  enable_user_dict: true  # 是否開啓用戶詞典〔用戶詞典記錄動態字詞頻、用戶詞〕
-  enable_encoder: true  # 是否自造词
-  encode_commit_history: true  # 是否對已上屛詞自動成詞
-  enable_sentence: true  # 连打
-  enable_completion: true  # 逐键提示
-  max_phrase_length: 4  # 自造词长度
+  dictionary: uggx
+  db_class: userdb
+  enable_charset_filter: true
+  enable_user_dict: true
+  enable_encoder: true
+  encode_commit_history: true
+  enable_sentence: true
+  enable_completion: true
+  max_phrase_length: 4
 
+# 预设词组：只做整词匹配，不复用用户词典和编码器，也不参与造句
 phrase_encoder:
   __include: translator
   dictionary: uggx.phrases
@@ -98,24 +97,22 @@ phrase_encoder:
   encode_commit_history: false
   enable_sentence: false
 
-# 反查翻译器，以 ` 开头时生效
+# 拼音反查翻译器，以 ` 开头时生效
 pinyin_simp:
   __include: pinyin_simp.schema:/translator
   prefix: '`'
   tips: '〔拼音〕'
-  tag: pinyin_simp  # 必要
+  tag: pinyin_simp
 
-# 反查过滤器，给出反查编码提示
+# 反查过滤器：在候选后显示郑码编码
 pinyin_simp_reverse_lookup:
-  # 掛在這個 tag 所對應的翻譯器上
-  # 注：abc 是默认 translator 的 tag，效果为显示出一个字所有可能的编码
-  tags: [abc, pinyin_simp]
+  tags: [abc, pinyin_simp]  # abc 为主翻译器标签，pinyin_simp 为反查标签
   overwrite_comment: false
-  dictionary: uggx  # 反查所用字典
+  dictionary: uggx
   comment_format:
     - 'xform/$/〕/'
     - 'xform/^/〔/'
 
 __patch:
-  - emoji_suggestion:/patch?  # 尝试引入 emoji 提示（基于 opencc），见 rime-emoji 项目
-  - uggx_fluency.custom:/patch?  # 支持传统的 <config>.custom.yaml 文件
+  - emoji_suggestion:/patch?     # 可选：rime-emoji 的 emoji 提示
+  - uggx_fluency.custom:/patch?  # 可选：用户自定义 patch
